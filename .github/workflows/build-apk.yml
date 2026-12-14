@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,7 +18,18 @@ jobs:
           java-version: 17
       - name: Build
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk SimplePhone.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SimplePhone-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: SimplePhone.apk
+      # Publishes the newest APK at a fixed download link:
+      # https://github.com/<you>/<project>/releases/latest/download/SimplePhone.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Simple Phone (latest)
+          body: Open this page on the phone and tap SimplePhone.apk to download it.
+          files: SimplePhone.apk
+          make_latest: true
