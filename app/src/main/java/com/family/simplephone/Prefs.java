@@ -13,7 +13,7 @@ import java.util.Locale;
 /** Stores everything the family sets up (contacts, emergency numbers, PIN...). */
 public class Prefs {
     public static final int MAX_CONTACTS = 6;
-    public static final int MAX_EMERGENCY = 3;
+    public static final int MAX_EMERGENCY = 5;
 
     /** UPI apps the Pay button can open, in the order they are tried. */
     public static final String[] PAY_PACKAGES = {

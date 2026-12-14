@@ -9,7 +9,7 @@
     <string name="pay">Pay</string>
 
     <string name="family">Call family</string>
-    <string name="speak">🎤  Speak a name</string>
+    <string name="speak">🎤  Say a name to call</string>
     <string name="sos">🆘  HOLD FOR HELP</string>
     <string name="sos_keep_holding">Keep holding… %1$d</string>
     <string name="sos_sent">✔ Help message sent</string>
@@ -22,7 +22,7 @@
     <string name="enter_pin">Enter PIN</string>
     <string name="wrong_pin">Wrong PIN</string>
     <string name="not_installed">%1$s is not installed</string>
-    <string name="voice_prompt">Say a name</string>
+    <string name="voice_prompt">Say the name of the person to call</string>
     <string name="voice_no_match">Sorry, I did not catch a name. Try again.</string>
     <string name="voice_unavailable">Voice typing is not available on this phone</string>
     <string name="sos_confirm">Send emergency alert?</string>

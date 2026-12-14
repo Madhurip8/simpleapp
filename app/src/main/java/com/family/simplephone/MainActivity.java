@@ -6,6 +6,7 @@ import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.location.Location;
@@ -17,6 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
 import android.text.InputType;
@@ -24,6 +26,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -33,8 +37,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -48,6 +54,13 @@ public class MainActivity extends Activity {
     /** Words that open the SOS question when spoken. */
     private static final String[] SOS_WORDS = {
             "help", "emergency", "sos", "bachao", "madad", "बचाओ", "मदद"
+    };
+
+    /** Words people add around a name ("call Raju", "Raju ko phone karo") that are ignored. */
+    private static final String[] FILLER_WORDS = {
+            "call", "phone", "dial", "please", "to", "a", "the", "now",
+            "karo", "kar", "kardo", "do", "ko", "lagao", "milao", "baat", "se",
+            "कॉल", "फोन", "फ़ोन", "करो", "कर", "दो", "को", "लगाओ", "मिलाओ", "बात", "से"
     };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -80,7 +93,8 @@ public class MainActivity extends Activity {
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.SEND_SMS,
                 Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.READ_CONTACTS
         };
         List<String> missing = new ArrayList<>();
         for (String p : wanted) if (!Actions.has(this, p)) missing.add(p);
@@ -376,7 +390,93 @@ public class MainActivity extends Activity {
                 if (matches(said, w)) { askSos(); return; }
             }
         }
+
+        // 3. Anyone in the phone's own contacts.
+        List<Prefs.Contact> found = searchPhoneContacts(heard);
+        if (found.size() == 1) { confirmCall(found.get(0)); return; }
+        if (found.size() > 1) { chooseContact(found); return; }
+
         toast(getString(R.string.voice_no_match));
+    }
+
+    /** Removes "call", "karo", "ko"... so only the name is left. */
+    private static String cleanSpeech(String heard) {
+        StringBuilder b = new StringBuilder();
+        outer:
+        for (String w : heard.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+            for (String f : FILLER_WORDS) if (w.equals(f)) continue outer;
+            if (b.length() > 0) b.append(' ');
+            b.append(w);
+        }
+        return b.toString();
+    }
+
+    /** Full name said = best. Otherwise each part of the name that was said counts. */
+    private static int score(String said, String contactName) {
+        if (said.isEmpty()) return 0;
+        if (matches(said, contactName)) return 1000 + contactName.length();
+        int s = 0;
+        for (String part : contactName.split("[\\s.,()_-]+")) {
+            if (part.length() >= 3 && matches(said, part)) s += 10 + part.length();
+        }
+        return s;
+    }
+
+    /** Finds the best-matching people in the phone's contacts (at most 6). */
+    private List<Prefs.Contact> searchPhoneContacts(List<String> heard) {
+        List<Prefs.Contact> out = new ArrayList<>();
+        if (!Actions.has(this, Manifest.permission.READ_CONTACTS)) {
+            toast("Contacts permission is off. Allow it in Settings → Apps → Simple Phone.");
+            return out;
+        }
+        List<String> said = new ArrayList<>();
+        for (String h : heard) said.add(cleanSpeech(h));
+
+        String[] cols = {
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+        };
+        Set<String> seen = new HashSet<>();
+        int best = 0;
+        try (Cursor c = getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI, cols, null, null,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC")) {
+            if (c == null) return out;
+            while (c.moveToNext()) {
+                String name = c.getString(0);
+                String number = c.getString(1);
+                if (name == null || number == null) continue;
+                String lower = name.toLowerCase(Locale.ROOT).trim();
+                int s = 0;
+                for (String x : said) s = Math.max(s, score(x, lower));
+                if (s == 0 || s < best) continue;
+                if (s > best) { best = s; out.clear(); seen.clear(); }
+                if (seen.add(lower) && out.size() < 6) out.add(new Prefs.Contact(name, "", number));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    /** Several people match (e.g. two "Raju"): show a big list to pick from. */
+    private void chooseContact(final List<Prefs.Contact> list) {
+        String[] names = new String[list.size()];
+        for (int i = 0; i < list.size(); i++) names[i] = list.get(i).name;
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_list_item_1, names) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView t = (TextView) super.getView(position, convertView, parent);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+                int p = Actions.dp(MainActivity.this, 14);
+                t.setPadding(p, p, p, p);
+                return t;
+            }
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Who do you want to call?")
+                .setAdapter(adapter, (d, which) -> confirmCall(list.get(which)))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private static boolean matches(String said, String keyword) {

@@ -64,6 +64,7 @@ public class SettingsActivity extends Activity {
         root.addView(langGroup);
 
         header("Family contacts (big buttons)");
+        note("Voice calling also works for ANYONE saved in the phone's Contacts: he just says their name. These 6 are extra big buttons, plus nicknames.");
         note("Voice words: what he will say, separated by commas. Example: beta, bete, raju");
         List<Prefs.Contact> saved = prefs.contacts();
         for (int i = 0; i < Prefs.MAX_CONTACTS; i++) {
@@ -75,7 +76,8 @@ public class SettingsActivity extends Activity {
         }
 
         header("SOS: who gets the help message");
-        note("All get an SMS with his location. The first one is also called. "
+        note("Up to 5 numbers. ALL of them get an SMS with his location. "
+                + "The FIRST number is also called, so put the person most likely to answer first. "
                 + "If none are set, SOS calls 112.");
         List<String> em = prefs.emergency();
         for (int i = 0; i < Prefs.MAX_EMERGENCY; i++) {
