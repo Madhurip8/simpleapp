@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.family.simplephone'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.family.simplephone"
+        minSdk 24          // Android 7.0 and newer
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // Same key every build, so a new version installs over the old one
+    // without uninstalling (and without losing his contacts and settings).
+    signingConfigs {
+        family {
+            storeFile file('simplephone.keystore')
+            storePassword 'simplephone'
+            keyAlias 'simplephone'
+            keyPassword 'simplephone'
+        }
+    }
+
+    def hasKey = file('simplephone.keystore').exists()
+
+    buildTypes {
+        debug {
+            if (hasKey) signingConfig signingConfigs.family
+        }
+        release {
+            minifyEnabled false
+            if (hasKey) signingConfig signingConfigs.family
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// No libraries: the app stays tiny (well under 1 MB) and uses almost no battery.

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Change any text here (e.g. into Hindi) and rebuild the app. -->
+<resources>
+    <string name="app_name">Simple Phone</string>
+
+    <string name="phone">Call</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="camera">Camera</string>
+    <string name="pay">Pay</string>
+
+    <string name="family">Call family</string>
+    <string name="speak">🎤  Speak a name</string>
+    <string name="sos">🆘  HOLD FOR HELP</string>
+    <string name="sos_keep_holding">Keep holding… %1$d</string>
+    <string name="sos_sent">✔ Help message sent</string>
+    <string name="setup_hint">Setup: press and hold the time at the top</string>
+
+    <string name="calling">Calling</string>
+    <string name="call_now">Call now</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="enter_pin">Enter PIN</string>
+    <string name="wrong_pin">Wrong PIN</string>
+    <string name="not_installed">%1$s is not installed</string>
+    <string name="voice_prompt">Say a name</string>
+    <string name="voice_no_match">Sorry, I did not catch a name. Try again.</string>
+    <string name="voice_unavailable">Voice typing is not available on this phone</string>
+    <string name="sos_confirm">Send emergency alert?</string>
+    <string name="sos_yes">Yes, send help</string>
+    <string name="no">No</string>
+</resources>
